@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  # MongoDB Service
+  mongodb:
+    image: mongo:latest
+    container_name: mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123  # Change this password
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - mern-network
+
+  # Backend Service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: backend
+    restart: always
+    ports:
+      - "8001:8001"  # Changed to match your app's port
+    environment:
+      NODE_ENV: production
+      MONGO_URI: mongodb://admin:password123@mongodb:27017/onemeet?authSource=admin
+      PORT: 8001  # Changed to match your app's port
+      # Add any other environment variables your backend needs:
+      # JWT_SECRET: your_jwt_secret
+      # API_KEY: your_api_key
+    depends_on:
+      - mongodb
+    networks:
+      - mern-network
+    volumes:
+      # Don't mount node_modules from host
+      - ./backend:/app
+      - /app/node_modules
+
+  # Frontend Service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      REACT_APP_API_URL: http://localhost:8001  # Changed to match backend port
+      # Add any other React environment variables:
+      # REACT_APP_GOOGLE_MAPS_KEY: your_key
+    depends_on:
+      - backend
+    networks:
+      - mern-network
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+networks:
+  mern-network:
+    driver: bridge
+
+volumes:
+  mongo-data:
